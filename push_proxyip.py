@@ -1,13 +1,23 @@
 """推送优选 IP 到 edgetunnel 的 KV 存储 (ADD.txt)
 
 原样读取结果文件，通过 CF KV API 更新。
+推送前过滤：仅保留 `IP:Port#Region` 格式行并去掉评分尾注
+（KV 消费者只认纯格式，best_ips.txt 里的 `[延迟|速度|评分]` 尾注与
+add.txt 的域名行不会写入 KV）。
 """
 
+import re
 from pathlib import Path
 
 import requests
 
 from src.config import load_config
+
+# 仅匹配 IP:Port#Region 行（严格 IPv4:端口#地区），如 1.2.3.4:443#HK
+_IP_LINE_RE = re.compile(
+    r"^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}"
+    r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d):\d{1,5}#[A-Za-z0-9_-]+"
+)
 
 
 def read_file(filepath: Path) -> str:
@@ -93,9 +103,14 @@ def run(cfg=None) -> int:
         else:
             print(f"[推送] 额外地址文件 {push.extra_file} 不存在或为空，跳过合并")
 
-    lines = content.splitlines()
+    lines = []
+    for line in content.splitlines():
+        token = line.strip().split(None, 1)[0] if line.strip() else ""
+        # 仅保留 IP:Port#Region 纯格式行（去掉评分尾注，跳过域名行）
+        if _IP_LINE_RE.match(token):
+            lines.append(token)
     print(f"\n[推送] 共 {len(lines)} 行 → KV (ADD.txt) ...")
-    if push_to_kv(push.account_id, push.api_token, push.kv_namespace_id, content):
+    if push_to_kv(push.account_id, push.api_token, push.kv_namespace_id, "\n".join(lines)):
         print("[推送] 成功 ✓")
         return 0
     else:
