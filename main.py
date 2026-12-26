@@ -4,6 +4,7 @@
 """
 
 import asyncio
+import math
 
 from src.config import load_config
 from src.sources import fetch_all_sources
@@ -66,6 +67,11 @@ async def run() -> int:
         workers=cfg.speed_workers,
         min_speed=cfg.min_speed_mbps,
     )
+
+    # 测速失败用 0 Mbps 表示；全批次无有效下载结果时，不覆盖已有结果或推送。
+    if not any(math.isfinite(r.speed_mbps) and r.speed_mbps > 0 for r in speed_results):
+        print("无有效下载测速结果，保留已有结果文件，跳过所有推送。")
+        return 1
 
     # 计算综合评分
     speed_results = apply_scores(speed_results, cfg.score.speed_weight)
