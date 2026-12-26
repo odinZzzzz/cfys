@@ -4,4 +4,5 @@
 .claude
 __pycache__/
 *.pyc
-config.tomlcfys_run.log
+/config.toml
+/cfys_run.log

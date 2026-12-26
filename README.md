@@ -26,13 +26,21 @@ pip install -r requirements.txt
 ## 使用
 
 ```bash
+# 首次使用：从模板复制配置，不覆盖已有配置
+test -f config.toml || cp config.example.toml config.toml
 # 编辑 config.toml 配置数据源和参数
 python main.py
 ```
 
+Windows PowerShell 下首次复制配置可使用：
+
+```powershell
+if (-not (Test-Path config.toml)) { Copy-Item config.example.toml config.toml }
+```
+
 ## 配置
 
-所有配置在 `config.toml` 中。
+所有配置在 `config.toml` 中。该文件可能包含 API Token，不要提交到 Git；仅提交不含真实凭证的 `config.example.toml`。
 
 ### 数据源
 
